@@ -1,0 +1,11 @@
+---
+import BlogList from '../../../components/BlogList.astro';
+import { blogCategories } from '../../../site.config';
+
+export function getStaticPaths() {
+  return blogCategories.map((c) => ({ params: { category: c.id } }));
+}
+const { category } = Astro.params;
+---
+
+<BlogList category={category} />

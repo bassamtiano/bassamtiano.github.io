@@ -1,0 +1,159 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import { getPosts, getProjects, devlogNumbers, postLabel, blogCat, formatDate, readingMinutes, type Post } from '../../lib/data';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props as { post: Post };
+const d = post.data;
+const all = await getPosts();
+const numbers = devlogNumbers(all);
+const cat = blogCat(d.category);
+const { Content } = await render(post);
+
+// Previous / next within the same category (and same project for devlogs).
+const siblings = all
+  .filter((p) => p.data.category === d.category && (d.category !== 'devlog' || p.data.project === d.project))
+  .sort((a, b) => a.data.date.getTime() - b.data.date.getTime());
+const i = siblings.findIndex((p) => p.id === post.id);
+const prev = i > 0 ? siblings[i - 1] : undefined;
+const next = i < siblings.length - 1 ? siblings[i + 1] : undefined;
+
+const projects = await getProjects();
+const project = d.project ? projects.find((p) => p.id === d.project) : undefined;
+---
+
+<Base title={d.title} description={d.summary} type="article" image={d.cover?.src}>
+  <article class="post">
+    <a href="/blog/" class="back"><Icon name="arrowLeft" size={15} stroke={1.8} />Blog</a>
+    <header class="head">
+      <p class="label meta">
+        <a class="cat" href={`/blog/category/${d.category}/`}><span class="dot" style={`background:${cat.color}`}></span>{postLabel(post, numbers)}</a>
+        <time datetime={d.date.toISOString()}>{formatDate(d.date)}</time>
+        <span>{readingMinutes(post.body)} min read</span>
+      </p>
+      <h1 class="h1">{d.title}</h1>
+      {d.summary && <p class="lead">{d.summary}</p>}
+    </header>
+    {d.cover && <Image class="cover" src={d.cover} alt={d.coverAlt ?? ''} widths={[720, 1440]} sizes="(max-width: 768px) 100vw, 672px" />}
+    <div class="prose">
+      <Content />
+    </div>
+  </article>
+
+  {
+    project && (
+      <a class="part card" href={`/projects/${project.id}/`}>
+        <span class="part-text">
+          <span class="label">Part of project</span>
+          <span class="part-name">{project.data.name}</span>
+        </span>
+        <Icon name="arrowRight" size={18} stroke={1.8} />
+      </a>
+    )
+  }
+
+  {
+    (prev || next) && (
+      <nav class="pn" aria-label="More posts">
+        {prev ? (
+          <a href={`/blog/${prev.id}/`}>
+            <span class="label">← Previous · {postLabel(prev, numbers)}</span>
+            <span class="pn-title">{prev.data.title}</span>
+          </a>
+        ) : (
+          <span />
+        )}
+        {next && (
+          <a href={`/blog/${next.id}/`} class="r">
+            <span class="label">Next · {postLabel(next, numbers)} →</span>
+            <span class="pn-title">{next.data.title}</span>
+          </a>
+        )}
+      </nav>
+    )
+  }
+</Base>
+
+<style>
+  .post {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding-top: 16px;
+  }
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .meta {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    font-size: 12px;
+  }
+  .meta a {
+    color: var(--faint);
+  }
+  .meta a:hover {
+    color: var(--ink);
+  }
+  .cover {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+  }
+  .part {
+    margin-top: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    color: var(--ink);
+  }
+  .part:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+  .part-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .part-name {
+    font-weight: 600;
+  }
+  .pn {
+    margin-top: 40px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+  }
+  .pn a {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--ink);
+  }
+  .pn a.r {
+    text-align: right;
+  }
+  .pn-title {
+    font-family: var(--mono);
+    font-weight: 500;
+  }
+  .pn a:hover .pn-title {
+    color: var(--accent);
+  }
+</style>

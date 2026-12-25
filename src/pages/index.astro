@@ -1,0 +1,317 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import PostRow from '../components/PostRow.astro';
+import PubItem from '../components/PubItem.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { site, topics, blogCategories } from '../site.config';
+import { getPosts, getProjects, getPublications, devlogNumbers, postLabel } from '../lib/data';
+
+const posts = await getPosts();
+const numbers = devlogNumbers(posts);
+const latest = posts.slice(0, 4);
+const pubs = getPublications();
+const selected = (pubs.some((p) => p.selected) ? pubs.filter((p) => p.selected) : pubs).slice(0, 3);
+const projects = await getProjects();
+const featured = (projects.some((p) => p.data.featured) ? projects.filter((p) => p.data.featured) : projects).slice(0, 2);
+
+const links = [
+  { key: 'email', label: 'Email', icon: 'mail', href: site.links.email ? `mailto:${site.links.email}` : '' },
+  { key: 'scholar', label: 'Scholar', icon: 'scholar', href: site.links.scholar },
+  { key: 'github', label: 'GitHub', icon: 'github', href: site.links.github },
+  { key: 'cv', label: 'CV', icon: 'file', href: site.links.cv },
+].filter((l) => l.href);
+---
+
+<Base>
+  <section class="hero">
+    <div class="hero-row">
+      <div class="intro">
+        <p class="loc label"><Icon name="pin" size={15} />{site.location}</p>
+        <h1 class="name">{site.name.first}{' '}<span class="mid">{site.name.middle}</span>{' '}{site.name.last}</h1>
+        <p class="bio">{site.bio}</p>
+        {
+          links.length > 0 && (
+            <div class="links">
+              {links.map((l) => (
+                <a href={l.href} class="link">
+                  <Icon name={l.icon} size={15} />
+                  <span>{l.label}</span>
+                </a>
+              ))}
+            </div>
+          )
+        }
+        <div class="interests">
+          <p class="label">Research interests</p>
+          <p class="interest-list">
+            {
+              topics.map((t, i) => (
+                <>
+                  <a class="ulink" href={`/publications/${t.id}/`}>
+                    {t.label}
+                  </a>
+                  {i < topics.length - 1 && <span class="slash">/</span>}
+                </>
+              ))
+            }
+          </p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="shadow" aria-hidden="true"></div>
+        {
+          site.character ? (
+            <img class="character" src={site.character} alt={`${site.name.short}'s character`} />
+          ) : (
+            <div class="arch" aria-hidden="true">
+              <span>{site.initials}</span>
+            </div>
+          )
+        }
+        <div class="callout c1">
+          <span class="label cat"><span class="dot" style="background:var(--accent)"></span>Research</span>
+          <span>{site.status.research}</span>
+        </div>
+        <div class="callout c2">
+          <span class="label cat"><span class="dot" style="background:var(--accent)"></span>Game dev</span>
+          <span>{site.status.gamedev}</span>
+        </div>
+      </div>
+    </div>
+    <a href="#blog" class="scroll label">More<Icon name="arrowDown" size={18} /></a>
+  </section>
+
+  <div class="sections">
+    <section id="blog" class="section">
+      <h2 class="h2"><Icon name="book" size={22} />Blog</h2>
+      <p class="muted intro-line">
+        Everything I write, newest first. Jump to{' '}
+        {
+          blogCategories.map((c, i) => (
+            <>
+              <a class="ulink" href={`/blog/category/${c.id}/`}>
+                {c.label}
+              </a>
+              {i < blogCategories.length - 1 && <span class="slash">/</span>}
+            </>
+          ))
+        }
+      </p>
+      {
+        latest.length > 0 ? (
+          <div class="rows">
+            {latest.map((p) => (
+              <PostRow post={p} label={postLabel(p, numbers)} />
+            ))}
+          </div>
+        ) : (
+          <p class="muted">No posts yet.</p>
+        )
+      }
+      <a href="/blog/" class="more">All posts<Icon name="arrowUpRight" size={15} stroke={1.8} /></a>
+    </section>
+
+    <section id="research" class="section">
+      <h2 class="h2"><Icon name="flask" size={22} />Research</h2>
+      <p class="label">Selected publications</p>
+      <div class="pubs">
+        {selected.map((p) => <PubItem pub={p} />)}
+      </div>
+      <a href="/publications/" class="more">All publications<Icon name="arrowUpRight" size={15} stroke={1.8} /></a>
+    </section>
+
+    <section id="projects" class="section">
+      <h2 class="h2"><Icon name="code" size={22} />Projects</h2>
+      <p class="muted intro-line">Things I work on: research, tools and games.</p>
+      <div class="grid">
+        {featured.map((p) => <ProjectCard project={p} />)}
+      </div>
+      <a href="/projects/" class="more">All projects<Icon name="arrowUpRight" size={15} stroke={1.8} /></a>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .hero {
+    min-height: max(620px, calc(100svh - 124px));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 56px;
+    padding: 24px 0;
+  }
+  .hero-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 40px;
+  }
+  .intro {
+    flex: 1 1 330px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .loc {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .name {
+    margin: 0;
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: clamp(34px, 8vw, 42px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .mid {
+    color: var(--muted);
+  }
+  .bio {
+    margin: 0;
+    font-size: 18px;
+    color: var(--ink-2);
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 22px;
+  }
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .link span {
+    border-bottom: 1px solid var(--line-2);
+    padding-bottom: 1px;
+  }
+  .link:hover span {
+    border-color: var(--ink);
+  }
+  .interests {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+  .interests .label,
+  .interest-list {
+    margin: 0;
+  }
+  .interest-list {
+    font-size: 15px;
+    line-height: 1.9;
+  }
+
+  .stage {
+    flex: 0 1 300px;
+    min-width: 260px;
+    position: relative;
+    height: 460px;
+  }
+  .shadow {
+    position: absolute;
+    left: 64px;
+    right: 64px;
+    bottom: 14px;
+    height: 22px;
+    border-radius: 50%;
+    background: #eceae4;
+  }
+  .arch,
+  .character {
+    position: absolute;
+    left: 40px;
+    right: 40px;
+    top: 0;
+    bottom: 26px;
+  }
+  .arch {
+    border-radius: 110px 110px 16px 16px;
+    background: var(--stage);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 40px;
+    letter-spacing: 0.08em;
+    color: #c9c6bd;
+  }
+  .character {
+    width: calc(100% - 80px);
+    height: calc(100% - 26px);
+    object-fit: contain;
+    object-position: bottom;
+  }
+  .callout {
+    position: absolute;
+    width: 196px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 6px 20px rgba(28, 28, 26, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .c1 {
+    top: 56px;
+    left: -24px;
+  }
+  .c2 {
+    bottom: 80px;
+    right: -20px;
+  }
+  @media (max-width: 720px) {
+    .c1 {
+      left: 0;
+    }
+    .c2 {
+      right: 0;
+    }
+  }
+  .scroll {
+    align-self: center;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font-size: 12px;
+  }
+  .scroll:hover {
+    color: var(--ink);
+  }
+
+  .sections {
+    display: flex;
+    flex-direction: column;
+    gap: 88px;
+  }
+  .intro-line {
+    margin: 0;
+    line-height: 1.9;
+  }
+  .pubs {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+</style>

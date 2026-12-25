@@ -1,0 +1,43 @@
+name: Deploy to GitHub Pages
+
+on:
+  # Every push rebuilds the site (works whether your branch is called main or master).
+  push:
+    branches: [main, master]
+  # Rebuild once a day (06:17 Tokyo time) so new GitHub releases show up on project pages.
+  schedule:
+    - cron: '17 21 * * *'
+  # Lets you run it by hand from the Actions tab.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout your repository using git
+        uses: actions/checkout@v7
+      - name: Install, build, and upload your site
+        uses: withastro/action@v6
+        env:
+          # Lets the build read GitHub releases without hitting the anonymous rate limit.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,11 @@
+---
+import PubList from '../../components/PubList.astro';
+import { topics } from '../../site.config';
+
+export function getStaticPaths() {
+  return topics.map((t) => ({ params: { topic: t.id } }));
+}
+const { topic } = Astro.params;
+---
+
+<PubList topic={topic} />

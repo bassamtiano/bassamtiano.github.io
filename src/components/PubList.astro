@@ -1,0 +1,50 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from './Icon.astro';
+import FilterBar from './FilterBar.astro';
+import PubItem from './PubItem.astro';
+import { topics } from '../site.config';
+import { getPublications, getProjects, topicLabel } from '../lib/data';
+
+interface Props {
+  topic?: string;
+}
+const { topic } = Astro.props;
+const all = getPublications();
+const pubs = topic ? all.filter((p) => p.topics.includes(topic as any)) : all;
+const projects = await getProjects();
+const projectFor = (id?: string) => {
+  const p = id ? projects.find((x) => x.id === id) : undefined;
+  return p ? { id: p.id, name: p.data.name, description: p.data.description, category: p.data.category } : undefined;
+};
+const chips = [
+  { label: 'All', href: '/publications/', active: !topic },
+  ...topics.map((t) => ({ label: t.label, href: `/publications/${t.id}/`, active: t.id === topic })),
+];
+const prefix = topic ? topicLabel(topic).toUpperCase() : 'ALL';
+---
+
+<Base
+  title={topic ? `${topicLabel(topic)} — Publications` : 'Publications'}
+  description={topic ? `Publications on ${topicLabel(topic).toLowerCase()}.` : undefined}
+>
+  <div class="page-head">
+    <a href="/" class="back"><Icon name="arrowLeft" size={15} stroke={1.8} />Home</a>
+    <h1 class="h1">Publications</h1>
+    <p class="muted" style="margin:0">Filter by research topic. A paper can belong to more than one.</p>
+    <FilterBar
+      chips={chips}
+      placeholder="Search papers by title, venue or topic"
+      searchLabel="Search publications"
+      prefix={prefix}
+      noun="papers"
+      shown={pubs.length}
+      total={all.length}
+      listId="pub-list"
+      empty="No papers match. Try another word or topic."
+    />
+    <div class="rows" id="pub-list">
+      {pubs.map((p) => <PubItem pub={p} full project={projectFor(p.project)} />)}
+    </div>
+  </div>
+</Base>

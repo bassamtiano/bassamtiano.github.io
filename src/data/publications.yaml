@@ -1,0 +1,37 @@
+# Your papers, newest first within each year (the page also sorts by year).
+#
+# Fields:
+#   title, authors, venue, year     required
+#   topics       ids from `topics` in src/site.config.ts
+#   pdf, code    links (optional)
+#   bibtex       paste the BibTeX entry to show a "BibTeX" toggle (optional)
+#   project      folder name of a project in src/content/projects (optional)
+#   selected     true = also show on the home page
+#
+# The two entries below are samples. Replace or delete them.
+
+- title: "[Sample] Paper title goes here"
+  authors: ["B. R. Irnawan", "[Co-author]", "[Co-author]"]
+  venue: "[Venue]"
+  year: 2026
+  topics: [video-reasoning, multimodal-llms]
+  pdf: "https://arxiv.org/"
+  code: ""
+  project: sample-research
+  selected: true
+  bibtex: |
+    @inproceedings{irnawan2026sample,
+      title     = {Paper title goes here},
+      author    = {Irnawan, Bassamtiano Renaufalgi and Others},
+      booktitle = {Venue},
+      year      = {2026}
+    }
+
+- title: "[Sample] Another paper title"
+  authors: ["[Co-author]", "B. R. Irnawan"]
+  venue: "[Venue]"
+  year: 2025
+  topics: [ml-for-healthcare]
+  pdf: ""
+  code: ""
+  selected: true

@@ -1,0 +1,48 @@
+---
+import Icon from './Icon.astro';
+import { site } from '../site.config';
+const year = new Date().getFullYear();
+const social = [
+  ['LinkedIn', site.social.linkedin],
+  ['X', site.social.x],
+  ['Bluesky', site.social.bluesky],
+].filter(([, url]) => url);
+---
+
+<footer>
+  <span>© {year} {site.name.short}</span>
+  <span class="right">
+    {social.map(([label, url]) => <a href={url} class="rss">{label}</a>)}
+    <a href="/rss.xml" class="rss"><Icon name="rss" size={13} /> RSS</a>
+    <span>Tokyo · bassamtiano.com</span>
+  </span>
+</footer>
+
+<style>
+  footer {
+    margin-top: 88px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--faint);
+  }
+  .right {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  .rss {
+    color: var(--faint);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .rss:hover {
+    color: var(--ink);
+  }
+</style>

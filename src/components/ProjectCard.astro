@@ -1,0 +1,76 @@
+---
+import type { Project } from '../lib/data';
+import { projectCat, statusLabel } from '../lib/data';
+import { projectLinkLabels } from '../site.config';
+
+interface Props {
+  project: Project;
+}
+const { project } = Astro.props;
+const d = project.data;
+const cat = projectCat(d.category);
+const links = Object.entries(d.links).filter(([, url]) => url);
+if (d.github && !d.links.repo && !d.links.code) links.push(['repo', `https://github.com/${d.github}`]);
+const text = [d.name, d.description, d.stack.join(' '), cat.label].join(' ').toLowerCase();
+---
+
+<article class="card pcard" data-item data-text={text}>
+  <div class="top">
+    <span class="label cat"><span class="dot" style={`background:${cat.color}`}></span>{cat.label}</span>
+    <span class="label">{statusLabel(d.status)}</span>
+  </div>
+  <h3 class="name"><a href={`/projects/${project.id}/`}>{d.name}</a></h3>
+  <p class="desc">{d.description}</p>
+  {d.stack.length > 0 && <p class="label stack">{d.stack.join(' · ')}</p>}
+  {
+    links.length > 0 && (
+      <p class="links">
+        {links.map(([key, url]) => (
+          <a href={url}>{projectLinkLabels[key] ?? key}</a>
+        ))}
+      </p>
+    )
+  }
+</article>
+
+<style>
+  .pcard {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .name {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .name a {
+    color: var(--ink);
+  }
+  .name a:hover {
+    color: var(--accent);
+  }
+  .desc {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .stack {
+    margin: 0;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .links {
+    margin: 4px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    font-size: 14px;
+  }
+</style>

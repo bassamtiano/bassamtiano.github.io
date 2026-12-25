@@ -1,0 +1,15 @@
+# build output
+dist/
+.astro/
+
+# dependencies
+node_modules/
+
+# unfinished posts: keep them here, they are never pushed or published
+drafts/
+
+# logs and system files
+npm-debug.log*
+.DS_Store
+.env
+.env.*

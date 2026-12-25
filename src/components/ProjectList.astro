@@ -1,0 +1,42 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from './Icon.astro';
+import FilterBar from './FilterBar.astro';
+import ProjectCard from './ProjectCard.astro';
+import { projectCategories } from '../site.config';
+import { getProjects, projectCat } from '../lib/data';
+
+interface Props {
+  category?: string;
+}
+const { category } = Astro.props;
+const all = await getProjects();
+const projects = category ? all.filter((p) => p.data.category === category) : all;
+const chips = [
+  { label: 'All', href: '/projects/', active: !category },
+  ...projectCategories.map((c) => ({ label: c.label, href: `/projects/category/${c.id}/`, active: c.id === category })),
+];
+const prefix = category ? projectCat(category).label.toUpperCase() : 'ALL';
+---
+
+<Base title={category ? `${projectCat(category).label} — Projects` : 'Projects'}>
+  <div class="page-head">
+    <a href="/" class="back"><Icon name="arrowLeft" size={15} stroke={1.8} />Home</a>
+    <h1 class="h1">Projects</h1>
+    <p class="muted" style="margin:0">Research projects, tools I made, and my game projects.</p>
+    <FilterBar
+      chips={chips}
+      placeholder="Search projects by name or tech"
+      searchLabel="Search projects"
+      prefix={prefix}
+      noun="projects"
+      shown={projects.length}
+      total={all.length}
+      listId="project-list"
+      empty="No projects match. Try another word or category."
+    />
+    <div class="grid" id="project-list">
+      {projects.map((p) => <ProjectCard project={p} />)}
+    </div>
+  </div>
+</Base>

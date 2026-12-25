@@ -1,0 +1,261 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import PostRow from '../../components/PostRow.astro';
+import { projectLinkLabels } from '../../site.config';
+import {
+  getPosts,
+  getProjects,
+  getPublications,
+  devlogNumbers,
+  postLabel,
+  projectCat,
+  statusLabel,
+  formatDate,
+  type Project,
+} from '../../lib/data';
+import { getReleases } from '../../lib/github';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+
+const { project } = Astro.props as { project: Project };
+const d = project.data;
+const cat = projectCat(d.category);
+const { Content } = await render(project);
+
+const links = Object.entries(d.links).filter(([, url]) => url);
+if (d.github && !d.links.repo && !d.links.code) links.push(['repo', `https://github.com/${d.github}`]);
+
+const facts = [
+  ['Role', d.role],
+  ['Stack', d.stack.join(' · ')],
+  ['With', d.with],
+  ['Period', d.period],
+].filter(([, v]) => v);
+
+const posts = await getPosts();
+const numbers = devlogNumbers(posts);
+const linked = posts.filter((p) => p.data.project === project.id);
+
+// What the bottom of the page shows depends on the category.
+const papers = d.category === 'research' ? getPublications().filter((p) => p.project === project.id) : [];
+const researchNotes = d.category === 'research' ? linked : [];
+const devlog = d.category === 'games' ? linked : [];
+const releases = d.category === 'tools' && d.github ? await getReleases(d.github) : [];
+const updates = d.category === 'tools' && releases.length === 0 ? linked : [];
+---
+
+<Base title={d.name} description={d.description} image={d.cover?.src}>
+  <article class="proj">
+    <a href="/projects/" class="back"><Icon name="arrowLeft" size={15} stroke={1.8} />Projects</a>
+    <header class="head">
+      <p class="label meta">
+        <a class="cat" href={`/projects/category/${d.category}/`}><span class="dot" style={`background:${cat.color}`}></span>{cat.label}</a>
+        <span>{statusLabel(d.status)}</span>
+      </p>
+      <h1 class="h1">{d.name}</h1>
+      <p class="lead">{d.description}</p>
+      {
+        links.length > 0 && (
+          <div class="btns">
+            {links.map(([key, url], i) => (
+              <a class={i === 0 ? 'btn primary' : 'btn'} href={url}>
+                {key === 'play' ? (
+                  <Icon name="play" size={15} stroke={1.8} />
+                ) : key === 'paper' ? (
+                  <Icon name="file" size={15} />
+                ) : key === 'repo' || key === 'code' ? (
+                  <Icon name="github" size={15} />
+                ) : (
+                  <Icon name="arrowUpRight" size={15} stroke={1.8} />
+                )}
+                {projectLinkLabels[key] ?? key}
+              </a>
+            ))}
+          </div>
+        )
+      }
+    </header>
+
+    {d.cover && <Image class="cover" src={d.cover} alt={d.coverAlt ?? ''} widths={[720, 1440]} sizes="(max-width: 768px) 100vw, 672px" />}
+
+    {
+      facts.length > 0 && (
+        <dl class="facts">
+          {facts.map(([k, v]) => (
+            <div>
+              <dt class="label">{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )
+    }
+
+    <div class="prose">
+      <Content />
+    </div>
+  </article>
+
+  {
+    papers.length > 0 && (
+      <section class="block">
+        <h2 class="h3-mono">Publications</h2>
+        <div class="rows">
+          {papers.map((p) => (
+            <a class="mini" href={p.pdf || '/publications/'}>
+              <span class="row-date">
+                {p.venue} {p.year}
+              </span>
+              <span class="mini-title">{p.title}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    researchNotes.length > 0 && (
+      <section class="block">
+        <h2 class="h3-mono">Research notes</h2>
+        <div class="rows">
+          {researchNotes.map((p) => (
+            <PostRow post={p} label={postLabel(p, numbers)} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    devlog.length > 0 && (
+      <section class="block">
+        <h2 class="h3-mono">Devlog</h2>
+        <div class="rows">
+          {devlog.map((p) => (
+            <PostRow post={p} label={postLabel(p, numbers)} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    releases.length > 0 && (
+      <section class="block">
+        <h2 class="h3-mono">Updates</h2>
+        <div class="rows">
+          {releases.map((r) => (
+            <a class="mini" href={r.url}>
+              <span class="row-date">{formatDate(r.date)}</span>
+              <span class="mini-title">
+                <span class="label tag">{r.tag}</span>
+                {r.name !== r.tag ? r.name : ''}
+              </span>
+            </a>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    updates.length > 0 && (
+      <section class="block">
+        <h2 class="h3-mono">Updates</h2>
+        <div class="rows">
+          {updates.map((p) => (
+            <PostRow post={p} label={postLabel(p, numbers)} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+</Base>
+
+<style>
+  .proj {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding-top: 16px;
+  }
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .meta {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    font-size: 12px;
+  }
+  .meta a {
+    color: var(--faint);
+  }
+  .btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .cover {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+  }
+  .facts {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 16px;
+    padding: 20px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .facts div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .facts dd {
+    margin: 0;
+    font-size: 15px;
+  }
+  .block {
+    margin-top: 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .mini {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .mini:hover .mini-title {
+    color: var(--accent);
+  }
+  .mini .row-date {
+    width: 120px;
+  }
+  .mini-title {
+    flex: 1 1 280px;
+    font-weight: 600;
+  }
+  .tag {
+    margin-right: 8px;
+  }
+</style>

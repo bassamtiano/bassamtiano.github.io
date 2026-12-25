@@ -1,0 +1,11 @@
+---
+import ProjectList from '../../../components/ProjectList.astro';
+import { projectCategories } from '../../../site.config';
+
+export function getStaticPaths() {
+  return projectCategories.map((c) => ({ params: { category: c.id } }));
+}
+const { category } = Astro.params;
+---
+
+<ProjectList category={category} />

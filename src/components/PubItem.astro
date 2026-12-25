@@ -1,0 +1,152 @@
+---
+import Icon from './Icon.astro';
+import type { Publication } from '../lib/data';
+import { projectCat, topicLabel } from '../lib/data';
+import { site } from '../site.config';
+
+interface Props {
+  pub: Publication;
+  full?: boolean; // full = Publications page (year, topics, project card)
+  project?: { id: string; name: string; description: string; category: string };
+}
+const { pub, full = false, project } = Astro.props;
+const text = [pub.title, pub.venue, pub.year, pub.authors.join(' '), pub.topics.map(topicLabel).join(' ')].join(' ').toLowerCase();
+const pcat = project ? projectCat(project.category) : null;
+---
+
+<article class={full ? 'row' : 'pub'} data-item data-text={text}>
+  {full && <span class="row-date year">{pub.year}</span>}
+  <div class="row-body">
+    <h3 class="title">{pub.title}</h3>
+    <p class="authors">
+      {
+        pub.authors.map((a, i) => (
+          <>
+            {a === site.authorName ? <strong>{a}</strong> : a}
+            {i < pub.authors.length - 1 && ', '}
+          </>
+        ))
+      }
+    </p>
+    <div class="meta">
+      <span class="venue">{pub.venue}</span>
+      {pub.pdf && <a href={pub.pdf}>PDF</a>}
+      {pub.code && <a href={pub.code}>Code</a>}
+      {
+        pub.bibtex && (
+          <details class="bib">
+            <summary>BibTeX</summary>
+            <pre>{pub.bibtex.trim()}</pre>
+          </details>
+        )
+      }
+    </div>
+    {full && pub.topics.length > 0 && <p class="label topics">{pub.topics.map(topicLabel).join(' · ')}</p>}
+    {
+      full && project && pcat && (
+        <a class="proj" href={`/projects/${project.id}/`}>
+          <span class="proj-text">
+            <span class="label cat">
+              <span class="dot" style={`background:${pcat.color}`} />
+              {pcat.label} project
+            </span>
+            <span class="proj-name">{project.name}</span>
+            <span class="proj-desc">{project.description}</span>
+          </span>
+          <Icon name="arrowRight" size={16} stroke={1.8} />
+        </a>
+      )
+    }
+  </div>
+</article>
+
+<style>
+  .pub {
+    display: flex;
+  }
+  .year {
+    width: 64px;
+    font-size: 13px;
+  }
+  .title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .authors {
+    margin: 0;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .authors strong {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 16px;
+    font-size: 14px;
+  }
+  .venue {
+    font-style: italic;
+    color: var(--muted);
+  }
+  .bib summary {
+    cursor: pointer;
+    color: var(--accent);
+    list-style: none;
+  }
+  .bib summary::-webkit-details-marker {
+    display: none;
+  }
+  .bib[open] {
+    flex-basis: 100%;
+  }
+  .bib pre {
+    margin: 8px 0 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #f1f0eb;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .topics {
+    margin: 0;
+  }
+  .proj {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .proj:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+  .proj-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .proj-name {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .proj-desc {
+    font-size: 13px;
+    color: var(--muted);
+  }
+</style>

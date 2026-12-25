@@ -1,0 +1,43 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from './Icon.astro';
+import FilterBar from './FilterBar.astro';
+import PostRow from './PostRow.astro';
+import { blogCategories } from '../site.config';
+import { getPosts, devlogNumbers, postLabel, blogCat } from '../lib/data';
+
+interface Props {
+  category?: string;
+}
+const { category } = Astro.props;
+const all = await getPosts();
+const numbers = devlogNumbers(all);
+const posts = category ? all.filter((p) => p.data.category === category) : all;
+const chips = [
+  { label: 'All', href: '/blog/', active: !category },
+  ...blogCategories.map((c) => ({ label: c.label, href: `/blog/category/${c.id}/`, active: c.id === category })),
+];
+const prefix = category ? blogCat(category).label.toUpperCase() : 'ALL';
+---
+
+<Base title={category ? `${blogCat(category).label} — Blog` : 'Blog'}>
+  <div class="page-head">
+    <a href="/" class="back"><Icon name="arrowLeft" size={15} stroke={1.8} />Home</a>
+    <h1 class="h1">Blog</h1>
+    <p class="muted" style="margin:0">News, research, devlog entries from my game project, hobbies and discoveries.</p>
+    <FilterBar
+      chips={chips}
+      placeholder="Search posts"
+      searchLabel="Search posts"
+      prefix={prefix}
+      noun="posts"
+      shown={posts.length}
+      total={all.length}
+      listId="post-list"
+      empty="No posts match. Try another word or category."
+    />
+    <div class="rows" id="post-list">
+      {posts.map((p) => <PostRow post={p} label={postLabel(p, numbers)} />)}
+    </div>
+  </div>
+</Base>

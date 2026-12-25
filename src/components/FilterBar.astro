@@ -1,0 +1,90 @@
+---
+// Search box + category links + live count for a list page.
+// Category links are real pages (work without JavaScript); search filters the
+// items already on the page. Items need: data-item and data-text="…".
+import Icon from './Icon.astro';
+
+interface Chip {
+  label: string;
+  href: string;
+  active: boolean;
+}
+interface Props {
+  chips: Chip[];
+  placeholder: string;
+  searchLabel: string;
+  prefix: string; // e.g. "ALL" or "VIDEO REASONING"
+  noun: string; // e.g. "papers"
+  shown: number; // items in this category
+  total: number; // items overall
+  listId: string;
+  empty: string;
+}
+const { chips, placeholder, searchLabel, prefix, noun, shown, total, listId, empty } = Astro.props;
+const isAll = shown === total && prefix === 'ALL';
+const initial = isAll ? `${prefix} · ${total} ${noun}` : `${prefix} · ${shown} OF ${total} ${noun}`;
+---
+
+<div class="filter" data-filter={listId} data-prefix={prefix} data-noun={noun} data-shown={shown}>
+  <label class="search">
+    <Icon name="search" size={16} stroke={1.8} />
+    <span class="sr-only">{searchLabel}</span>
+    <input type="search" placeholder={placeholder} autocomplete="off" />
+  </label>
+  <nav class="chips" aria-label="Categories">
+    {chips.map((c) => <a class="chip" href={c.href} aria-current={c.active ? 'page' : undefined}>{c.label}</a>)}
+  </nav>
+  <p class="label count" aria-live="polite">{initial.toUpperCase()}</p>
+  <p class="muted empty" hidden>{empty}</p>
+</div>
+
+<style>
+  .filter {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .count {
+    margin: 0;
+    font-size: 12px;
+  }
+  .empty {
+    margin: 0;
+    order: 99;
+  }
+</style>
+
+<script>
+  for (const bar of document.querySelectorAll<HTMLElement>('[data-filter]')) {
+    const list = document.getElementById(bar.dataset.filter!);
+    const input = bar.querySelector('input')!;
+    const count = bar.querySelector<HTMLElement>('.count')!;
+    const empty = bar.querySelector<HTMLElement>('.empty')!;
+    if (!list) continue;
+    const items = [...list.querySelectorAll<HTMLElement>('[data-item]')];
+    const initial = count.textContent;
+    const { prefix, noun, shown } = bar.dataset;
+    const run = () => {
+      const q = input.value.trim().toLowerCase();
+      let n = 0;
+      for (const el of items) {
+        const hit = !q || (el.dataset.text ?? '').includes(q);
+        el.hidden = !hit;
+        if (hit) n++;
+      }
+      count.textContent = q ? `${prefix} · "${input.value.trim()}" · ${n} OF ${shown} ${noun}`.toUpperCase() : initial;
+      empty.hidden = n > 0;
+      // Keep the query in the address so a search can be shared.
+      const url = new URL(location.href);
+      if (q) url.searchParams.set('q', input.value.trim());
+      else url.searchParams.delete('q');
+      history.replaceState(null, '', url);
+    };
+    input.addEventListener('input', run);
+    const q = new URL(location.href).searchParams.get('q');
+    if (q) {
+      input.value = q;
+      run();
+    }
+  }
+</script>

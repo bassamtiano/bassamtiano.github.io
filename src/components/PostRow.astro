@@ -1,0 +1,42 @@
+---
+import type { Post } from '../lib/data';
+import { blogCat, formatDate } from '../lib/data';
+
+interface Props {
+  post: Post;
+  label: string;
+}
+const { post, label } = Astro.props;
+const cat = blogCat(post.data.category);
+const text = [post.data.title, post.data.summary, cat.label, label].join(' ').toLowerCase();
+---
+
+<article class="row" data-item data-text={text}>
+  <time class="row-date" datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+  <div class="row-body">
+    <span class="label cat"><span class="dot" style={`background:${cat.color}`}></span>{label}</span>
+    <h3 class="title"><a href={`/blog/${post.id}/`}>{post.data.title}</a></h3>
+    {post.data.summary && <p class="summary">{post.data.summary}</p>}
+  </div>
+</article>
+
+<style>
+  .title {
+    margin: 0;
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: 17px;
+    line-height: 1.35;
+  }
+  .title a {
+    color: var(--ink);
+  }
+  .title a:hover {
+    color: var(--accent);
+  }
+  .summary {
+    margin: 0;
+    font-size: 15px;
+    color: var(--muted);
+  }
+</style>
